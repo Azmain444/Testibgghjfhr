@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusHub · Multi-Page · Chat · Quiz · Calculator</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        /* Light Theme */
+        body.light {
+            --bg-primary: #f0f2f5;
+            --bg-secondary: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #65676b;
+            --border: #e4e6eb;
+            --accent: #0084ff;
+            --accent-hover: #0073e6;
+            --danger: #dc3545;
+            --danger-hover: #bb2d3b;
+            --success: #28a745;
+            --shadow: 0 2px 10px rgba(0,0,0,0.1);
+            --input-bg: #f0f2f5;
+            --message-own: #0084ff;
+            --message-other: #e4e6eb;
+            --sidebar-bg: #ffffff;
+            --sidebar-hover: #f0f2f5;
+        }
+
+        /* Dark Theme */
+        body.dark {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b3b8;
+            --border: #3e4042;
+            --accent: #0084ff;
+            --accent-hover: #0073e6;
+            --danger: #dc3545;
+            --danger-hover: #bb2d3b;
+            --success: #28a745;
+            --shadow: 0 2px 10px rgba(0,0,0,0.3);
+            --input-bg: #3a3a3a;
+            --message-own: #0084ff;
+            --message-other: #3e4042;
+            --sidebar-bg: #2d2d2d;
+            --sidebar-hover: #3a3a3a;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: var(--bg-secondary);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .nav-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .theme-toggle, .lang-toggle, .logout-btn {
+            background: var(--input-bg);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .logout-btn {
+            background: var(--danger);
+            color: white;
+        }
+
+        .logout-btn:hover {
+            background: var(--danger-hover);
+        }
+
+        .theme-toggle:hover, .lang-toggle:hover {
+            background: var(--border);
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: flex;
+            margin-top: 70px;
+            min-height: calc(100vh - 70px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1rem;
+            position: fixed;
+            height: calc(100vh - 70px);
+            overflow-y: auto;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+        }
+
+        .sidebar-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            border-radius: 5px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .sidebar-link:hover {
+            background: var(--sidebar-hover);
+            transform: translateX(5px);
+        }
+
+        .sidebar-link.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .sidebar-link i {
+            width: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 250px;
+            padding: 2rem;
+        }
+
+        /* Page Container */
+        .page {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .page-header h1 {
+            font-size: 2rem;
+            color: var(--accent);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Auth Section (centered, no sidebar) */
+        .auth-section {
+            max-width: 450px;
+            margin: 2rem auto;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .auth-tab.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .gender-group {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .gender-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+
+        .profile-image-upload {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .profile-preview {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--accent);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-hover);
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+            width: auto;
+        }
+
+        /* Message Styles */
+        .error-message {
+            color: var(--danger);
+            background: rgba(220, 53, 69, 0.1);
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            display: none;
+            border-left: 4px solid var(--danger);
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .success-message {
+            color: var(--success);
+            background: rgba(40, 167, 69, 0.1);
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            display: none;
+            border-left: 4px solid var(--success);
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Profile Card */
+        .profile-card {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            text-align: center;
+            max-width: 400px;
+            margin: 0 auto 2rem;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+            font-weight: bold;
+            overflow: hidden;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-username {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        /* Chat Page */
+        .chat-container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            min-height: 600px;
+        }
+
+        .users-sidebar {
+            border-right: 1px solid var(--border);
+            padding-right: 1.5rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .search-box button {
+            padding: 0.75rem 1rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .friend-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .friend-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem;
+            cursor: pointer;
+            border-radius: 5px;
+            background: var(--input-bg);
+            margin-bottom: 0.5rem;
+            transition: transform 0.2s;
+        }
+
+        .friend-item:hover {
+            background: var(--border);
+            transform: translateX(5px);
+        }
+
+        .friend-item.selected {
+            background: var(--accent);
+            color: white;
+        }
+
+        .friend-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .chat-area {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            height: 400px;
+            overflow-y: auto;
+            padding: 1rem;
+            background: var(--input-bg);
+            border-radius: 5px;
+            margin-bottom: 1rem;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 1rem;
+            animation: fadeIn 0.3s;
+        }
+
+        .message-own {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            border-radius: 18px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .message-own .message-content {
+            background: var(--message-own);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-other .message-content {
+            background: var(--message-other);
+            color: var(--text-primary);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-left: 0.5rem;
+        }
+
+        .delete-message {
+            color: var(--danger);
+            cursor: pointer;
+            opacity: 0.7;
+            font-size: 0.9rem;
+            padding: 0.3rem;
+            border-radius: 50%;
+        }
+
+        .delete-message:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .message-own .delete-message {
+            color: white;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 25px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .chat-input button {
+            padding: 0.75rem 1.5rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+        }
+
+        /* Quiz Page */
+        .quiz-container {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .quiz-levels {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .quiz-level {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+
+        .quiz-level.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .quiz-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: var(--input-bg);
+            border-radius: 5px;
+        }
+
+        .quiz-score {
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: var(--accent);
+        }
+
+        .quiz-question-number {
+            color: var(--text-secondary);
+        }
+
+        .quiz-question {
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: var(--input-bg);
+            border-radius: 5px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .quiz-options {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .quiz-option {
+            padding: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 5px;
+            cursor: pointer;
+            background: var(--input-bg);
+            transition: all 0.2s;
+            font-size: 1.1rem;
+        }
+
+        .quiz-option:hover {
+            background: var(--border);
+            transform: translateX(5px);
+        }
+
+        .quiz-option.correct {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .quiz-option.wrong {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        .quiz-next {
+            text-align: center;
+        }
+
+        /* Calculator Page */
+        .calculator-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .calculator-card {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .calculator-card h2 {
+            margin-bottom: 1.5rem;
+            color: var(--accent);
+        }
+
+        .calculator-display {
+            background: var(--input-bg);
+            padding: 1.5rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            text-align: right;
+            font-size: 2rem;
+            font-weight: 600;
+            min-height: 80px;
+            word-wrap: break-word;
+        }
+
+        .calculator-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .calc-btn {
+            padding: 1rem;
+            border: none;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .calc-btn:hover {
+            background: var(--border);
+            transform: scale(0.95);
+        }
+
+        .calc-btn.operator {
+            background: var(--accent);
+            color: white;
+        }
+
+        .calc-btn.operator:hover {
+            background: var(--accent-hover);
+        }
+
+        .calc-btn.clear {
+            background: var(--danger);
+            color: white;
+        }
+
+        .calc-btn.clear:hover {
+            background: var(--danger-hover);
+        }
+
+        .calc-btn.equals {
+            background: var(--success);
+            color: white;
+            grid-column: span 2;
+        }
+
+        .calc-btn.equals:hover {
+            background: #218838;
+        }
+
+        .scientific-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .sci-btn {
+            padding: 0.75rem;
+            border: none;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .sci-btn:hover {
+            background: var(--border);
+        }
+
+        /* Weather Page */
+        .weather-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .weather-card {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .weather-search {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .weather-search input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .weather-search button {
+            padding: 0.75rem 1.5rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .weather-info {
+            padding: 2rem;
+        }
+
+        .weather-city {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .weather-temp {
+            font-size: 4rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .weather-desc {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            text-transform: capitalize;
+        }
+
+        .weather-icon {
+            font-size: 5rem;
+            color: var(--accent);
+            margin: 1rem 0;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .weather-detail {
+            text-align: center;
+        }
+
+        .weather-detail-label {
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .weather-detail-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="light">
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="logo" onclick="navigateTo('profile')">
+            <i class="fas fa-cube"></i>
+            <span data-i18n="appName">NexusHub</span>
+        </div>
+        <div class="nav-controls">
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <i class="fas fa-moon"></i>
+                <span data-i18n="theme">Dark</span>
+            </button>
+            <button class="lang-toggle" onclick="toggleLanguage()">
+                <i class="fas fa-language"></i>
+                <span data-i18n="language">English</span>
+            </button>
+            <button class="logout-btn hidden" id="logoutBtn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i>
+                <span data-i18n="logout">Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Auth Section (Full Page) -->
+    <div id="authFullPage" style="display: block;">
+        <div class="auth-section">
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')" data-i18n="login">Login</button>
+                <button class="auth-tab" onclick="switchAuthTab('signup')" data-i18n="signup">Sign Up</button>
+            </div>
+
+            <!-- Error/Success Messages -->
+            <div id="errorMessage" class="error-message"></div>
+            <div id="successMessage" class="success-message"></div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="auth-form active">
+                <div class="form-group">
+                    <label data-i18n="email">Email</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="password">Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter your password">
+                </div>
+                <button class="btn" onclick="login()" data-i18n="loginBtn">Login</button>
+            </div>
+
+            <!-- Signup Form -->
+            <div id="signupForm" class="auth-form">
+                <div class="form-group">
+                    <label data-i18n="fullName">Full Name</label>
+                    <input type="text" id="fullName" placeholder="Enter your full name">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="username">Username</label>
+                    <input type="text" id="username" placeholder="Choose a username (min 3 characters)">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="email">Email</label>
+                    <input type="email" id="signupEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="password">Password</label>
+                    <input type="password" id="signupPassword" placeholder="Choose a password (min 6 characters)">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="gender">Gender</label>
+                    <div class="gender-group">
+                        <label>
+                            <input type="radio" name="gender" value="male" checked>
+                            <span data-i18n="male">Male</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="gender" value="female">
+                            <span data-i18n="female">Female</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label data-i18n="profileImage">Profile Image</label>
+                    <div class="profile-image-upload">
+                        <img src="https://via.placeholder.com/60" alt="Preview" class="profile-preview" id="imagePreview">
+                        <input type="file" id="profileImage" accept="image/*" onchange="previewImage(event)">
+                    </div>
+                </div>
+                <button class="btn" onclick="signup()" data-i18n="signupBtn">Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Layout (after login) -->
+    <div id="appLayout" class="main-layout" style="display: none;">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <ul class="sidebar-menu">
+                <li class="sidebar-item">
+                    <div class="sidebar-link active" onclick="navigateTo('profile')">
+                        <i class="fas fa-user"></i>
+                        <span data-i18n="profile">Profile</span>
+                    </div>
+                </li>
+                <li class="sidebar-item">
+                    <div class="sidebar-link" onclick="navigateTo('chat')">
+                        <i class="fas fa-comments"></i>
+                        <span data-i18n="privateChat">Private Chat</span>
+                    </div>
+                </li>
+                <li class="sidebar-item">
+                    <div class="sidebar-link" onclick="navigateTo('quiz')">
+                        <i class="fas fa-calculator"></i>
+                        <span data-i18n="mathQuiz">Math Quiz</span>
+                    </div>
+                </li>
+                <li class="sidebar-item">
+                    <div class="sidebar-link" onclick="navigateTo('calculator')">
+                        <i class="fas fa-calculator"></i>
+                        <span data-i18n="calculator">Calculator</span>
+                    </div>
+                </li>
+                <li class="sidebar-item">
+                    <div class="sidebar-link" onclick="navigateTo('scientific')">
+                        <i class="fas fa-flask"></i>
+                        <span data-i18n="scientific">Scientific</span>
+                    </div>
+                </li>
+                <li class="sidebar-item">
+                    <div class="sidebar-link" onclick="navigateTo('weather')">
+                        <i class="fas fa-cloud-sun"></i>
+                        <span data-i18n="weather">Weather</span>
+                    </div>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Profile Page -->
+            <div id="profilePage" class="page active">
+                <div class="page-header">
+                    <h1 data-i18n="profile">My Profile</h1>
+                </div>
+                <div class="profile-card">
+                    <div class="profile-avatar" id="profileAvatar">
+                        <img id="profileImageDisplay" src="https://via.placeholder.com/120" alt="Profile">
+                    </div>
+                    <div class="profile-name" id="profileName">Loading...</div>
+                    <div class="profile-username" id="profileUsername">@loading</div>
+                    <div class="profile-email" id="profileEmail">loading@example.com</div>
+                    <div class="profile-gender" id="profileGender"></div>
+                </div>
+            </div>
+
+            <!-- Chat Page -->
+            <div id="chatPage" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="privateChat">Private Chat</h1>
+                </div>
+                <div class="chat-container">
+                    <div class="users-sidebar">
+                        <div class="search-box">
+                            <input type="text" id="searchUser" placeholder="Search by username...">
+                            <button onclick="searchUser()"><i class="fas fa-search"></i></button>
+                        </div>
+                        <div id="searchResults" class="friend-list"></div>
+                        <h3 style="margin: 1rem 0;">Online Users</h3>
+                        <div id="onlineUsers" class="friend-list"></div>
+                    </div>
+                    
+                    <div class="chat-area">
+                        <div id="chatContainer" class="hidden">
+                            <div class="chat-header" id="chatWith"></div>
+                            <div id="chatMessages" class="chat-messages"></div>
+                            <div class="chat-input">
+                                <input type="text" id="messageInput" placeholder="Type a message...">
+                                <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                        <div id="noChatSelected" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            <i class="fas fa-comments" style="font-size: 4rem; margin-bottom: 1rem;"></i>
+                            <p>Select a user to start chatting</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Page -->
+            <div id="quizPage" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="mathQuiz">Math Quiz</h1>
+                </div>
+                <div class="quiz-container">
+                    <div class="quiz-levels">
+                        <button class="quiz-level active" onclick="setQuizLevel('easy')" data-i18n="easy">Easy</button>
+                        <button class="quiz-level" onclick="setQuizLevel('medium')" data-i18n="medium">Medium</button>
+                        <button class="quiz-level" onclick="setQuizLevel('hard')" data-i18n="hard">Hard</button>
+                    </div>
+                    
+                    <div class="quiz-stats">
+                        <div class="quiz-score" id="quizScore">Score: 0</div>
+                        <div class="quiz-question-number" id="quizQuestionNumber">Question 1/10</div>
+                    </div>
+                    
+                    <div class="quiz-question" id="quizQuestion">Click a level to start</div>
+                    <div class="quiz-options" id="quizOptions"></div>
+                    
+                    <div class="quiz-next">
+                        <button class="btn btn-sm" onclick="nextQuestion()" id="nextQuestion" style="display: none;">Next Question</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calculator Page -->
+            <div id="calculatorPage" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="calculator">Basic Calculator</h1>
+                </div>
+                <div class="calculator-card">
+                    <div class="calculator-display" id="basicDisplay">0</div>
+                    <div class="calculator-buttons">
+                        <button class="calc-btn clear" onclick="clearBasic()">C</button>
+                        <button class="calc-btn" onclick="appendBasic('(')">(</button>
+                        <button class="calc-btn" onclick="appendBasic(')')">)</button>
+                        <button class="calc-btn operator" onclick="appendBasic('/')">÷</button>
+                        
+                        <button class="calc-btn" onclick="appendBasic('7')">7</button>
+                        <button class="calc-btn" onclick="appendBasic('8')">8</button>
+                        <button class="calc-btn" onclick="appendBasic('9')">9</button>
+                        <button class="calc-btn operator" onclick="appendBasic('*')">×</button>
+                        
+                        <button class="calc-btn" onclick="appendBasic('4')">4</button>
+                        <button class="calc-btn" onclick="appendBasic('5')">5</button>
+                        <button class="calc-btn" onclick="appendBasic('6')">6</button>
+                        <button class="calc-btn operator" onclick="appendBasic('-')">−</button>
+                        
+                        <button class="calc-btn" onclick="appendBasic('1')">1</button>
+                        <button class="calc-btn" onclick="appendBasic('2')">2</button>
+                        <button class="calc-btn" onclick="appendBasic('3')">3</button>
+                        <button class="calc-btn operator" onclick="appendBasic('+')">+</button>
+                        
+                        <button class="calc-btn" onclick="appendBasic('0')">0</button>
+                        <button class="calc-btn" onclick="appendBasic('.')">.</button>
+                        <button class="calc-btn equals" onclick="calculateBasic()">=</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scientific Calculator Page -->
+            <div id="scientificPage" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="scientific">Scientific Calculator</h1>
+                </div>
+                <div class="calculator-card">
+                    <div class="calculator-display" id="scientificDisplay">0</div>
+                    
+                    <div class="scientific-buttons">
+                        <button class="sci-btn" onclick="appendScientific('Math.sin(')">sin</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.cos(')">cos</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.tan(')">tan</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.log(')">log</button>
+                        
+                        <button class="sci-btn" onclick="appendScientific('Math.asin(')">asin</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.acos(')">acos</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.atan(')">atan</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.log10(')">log10</button>
+                        
+                        <button class="sci-btn" onclick="appendScientific('Math.PI')">π</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.E')">e</button>
+                        <button class="sci-btn" onclick="appendScientific('Math.sqrt(')">√</button>
+                        <button class="sci-btn" onclick="appendScientific('**2')">x²</button>
+                        
+                        <button class="sci-btn" onclick="appendScientific('**')">^</button>
+                        <button class="sci-btn" onclick="appendScientific('!')">!</button>
+                        <button class="sci-btn" onclick="appendScientific('%')">%</button>
+                        <button class="sci-btn" onclick="clearScientific()">C</button>
+                    </div>
+                    
+                    <div class="calculator-buttons">
+                        <button class="calc-btn" onclick="appendScientific('7')">7</button>
+                        <button class="calc-btn" onclick="appendScientific('8')">8</button>
+                        <button class="calc-btn" onclick="appendScientific('9')">9</button>
+                        <button class="calc-btn operator" onclick="appendScientific('/')">÷</button>
+                        
+                        <button class="calc-btn" onclick="appendScientific('4')">4</button>
+                        <button class="calc-btn" onclick="appendScientific('5')">5</button>
+                        <button class="calc-btn" onclick="appendScientific('6')">6</button>
+                        <button class="calc-btn operator" onclick="appendScientific('*')">×</button>
+                        
+                        <button class="calc-btn" onclick="appendScientific('1')">1</button>
+                        <button class="calc-btn" onclick="appendScientific('2')">2</button>
+                        <button class="calc-btn" onclick="appendScientific('3')">3</button>
+                        <button class="calc-btn operator" onclick="appendScientific('-')">−</button>
+                        
+                        <button class="calc-btn" onclick="appendScientific('0')">0</button>
+                        <button class="calc-btn" onclick="appendScientific('.')">.</button>
+                        <button class="calc-btn equals" colspan="2" onclick="calculateScientific()">=</button>
+                        <button class="calc-btn operator" onclick="appendScientific('+')">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weather Page -->
+            <div id="weatherPage" class="page">
+                <div class="page-header">
+                    <h1 data-i18n="weather">Weather</h1>
+                </div>
+                <div class="weather-container">
+                    <div class="weather-card">
+                        <div class="weather-search">
+                            <input type="text" id="cityInput" placeholder="Enter city name (e.g., London)" value="London">
+                            <button onclick="getWeather()"><i class="fas fa-search"></i></button>
+                        </div>
+                        <div id="weatherInfo" class="weather-info">
+                            <div class="spinner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // =============================================
+        // FIREBASE CONFIGURATION
+        // =============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCs5KO7WqrRe5X4zDWxASv1IH1CS0EN06c",
+            authDomain: "nexus2-83ab6.firebaseapp.com",
+            databaseURL: "https://nexus2-83ab6-default-rtdb.firebaseio.com",
+            projectId: "nexus2-83ab6",
+            storageBucket: "nexus2-83ab6.firebasestorage.app",
+            messagingSenderId: "759829195773",
+            appId: "1:759829195773:web:b8266c0344f76ed66fc794"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+        const storage = firebase.storage();
+
+        // =============================================
+        // GLOBAL VARIABLES
+        // =============================================
+        let currentTheme = 'light';
+        let currentLang = 'en';
+        let currentUser = null;
+        let currentChatFriend = null;
+        let currentQuizLevel = 'easy';
+        let quizScore = 0;
+        let quizQuestionsAnswered = 0;
+        let currentQuestion = null;
+        let messagesListener = null;
+        let onlineUsersListener = null;
+
+        // Quiz questions database
+        const quizQuestions = {
+            easy: [
+                { question: '5 + 3 = ?', options: ['6', '7', '8', '9'], correct: 2 },
+                { question: '10 - 4 = ?', options: ['5', '6', '7', '8'], correct: 1 },
+                { question: '3 × 3 = ?', options: ['6', '9', '12', '15'], correct: 1 },
+                { question: '15 ÷ 3 = ?', options: ['3', '4', '5', '6'], correct: 2 },
+                { question: '7 + 8 = ?', options: ['13', '14', '15', '16'], correct: 2 },
+                { question: '20 - 5 = ?', options: ['13', '14', '15', '16'], correct: 2 },
+                { question: '4 × 4 = ?', options: ['12', '14', '16', '18'], correct: 2 },
+                { question: '18 ÷ 2 = ?', options: ['6', '7', '8', '9'], correct: 3 },
+                { question: '9 + 6 = ?', options: ['13', '14', '15', '16'], correct: 2 },
+                { question: '12 - 7 = ?', options: ['3', '4', '5', '6'], correct: 2 }
+            ],
+            medium: [
+                { question: '12 × 8 = ?', options: ['86', '96', '106', '116'], correct: 1 },
+                { question: '144 ÷ 12 = ?', options: ['10', '11', '12', '13'], correct: 2 },
+                { question: '25 + 37 = ?', options: ['52', '62', '72', '82'], correct: 1 },
+                { question: '81 - 29 = ?', options: ['42', '52', '62', '72'], correct: 1 },
+                { question: '15 × 6 = ?', options: ['70', '80', '90', '100'], correct: 2 },
+                { question: '99 ÷ 3 = ?', options: ['31', '32', '33', '34'], correct: 2 },
+                { question: '45 + 38 = ?', options: ['73', '83', '93', '103'], correct: 1 },
+                { question: '100 - 63 = ?', options: ['37', '47', '57', '67'], correct: 0 },
+                { question: '8 × 12 = ?', options: ['86', '96', '106', '116'], correct: 1 },
+                { question: '120 ÷ 8 = ?', options: ['12', '13', '14', '15'], correct: 3 }
+            ],
+            hard: [
+                { question: '√144 = ?', options: ['10', '11', '12', '13'], correct: 2 },
+                { question: '2⁵ = ?', options: ['16', '24', '32', '64'], correct: 2 },
+                { question: '15% of 200 = ?', options: ['20', '25', '30', '35'], correct: 2 },
+                { question: 'x + 7 = 15, x = ?', options: ['6', '7', '8', '9'], correct: 2 },
+                { question: '3² + 4² = ?', options: ['5', '7', '9', '25'], correct: 2 },
+                { question: '√81 × 2 = ?', options: ['9', '12', '15', '18'], correct: 3 },
+                { question: '(-5)² = ?', options: ['-25', '-10', '10', '25'], correct: 3 },
+                { question: '∛27 = ?', options: ['2', '3', '4', '5'], correct: 1 },
+                { question: '7! = ?', options: ['5040', '2520', '720', '120'], correct: 0 },
+                { question: 'sin(30°) = ?', options: ['0.5', '0.7', '0.9', '1'], correct: 0 }
+            ]
+        };
+
+        // =============================================
+        // TRANSLATIONS
+        // =============================================
+        const translations = {
+            en: {
+                appName: 'NexusHub',
+                theme: 'Dark',
+                language: 'English',
+                logout: 'Logout',
+                login: 'Login',
+                signup: 'Sign Up',
+                email: 'Email',
+                password: 'Password',
+                loginBtn: 'Login',
+                signupBtn: 'Sign Up',
+                fullName: 'Full Name',
+                username: 'Username',
+                gender: 'Gender',
+                male: 'Male',
+                female: 'Female',
+                profileImage: 'Profile Image',
+                profile: 'Profile',
+                privateChat: 'Private Chat',
+                mathQuiz: 'Math Quiz',
+                calculator: 'Calculator',
+                scientific: 'Scientific',
+                weather: 'Weather',
+                searchUser: 'Search by username...',
+                typeMessage: 'Type a message...',
+                easy: 'Easy',
+                medium: 'Medium',
+                hard: 'Hard',
+                score: 'Score',
+                send: 'Send',
+                delete: 'Delete'
+            },
+            bn: {
+                appName: 'নেক্সাসহাব',
+                theme: 'ডার্ক',
+                language: 'বাংলা',
+                logout: 'লগআউট',
+                login: 'লগইন',
+                signup: 'সাইন আপ',
+                email: 'ইমেইল',
+                password: 'পাসওয়ার্ড',
+                loginBtn: 'লগইন',
+                signupBtn: 'সাইন আপ',
+                fullName: 'পূর্ণ নাম',
+                username: 'ইউজারনেম',
+                gender: 'লিঙ্গ',
+                male: 'পুরুষ',
+                female: 'মহিলা',
+                profileImage: 'প্রোফাইল ছবি',
+                profile: 'প্রোফাইল',
+                privateChat: 'প্রাইভেট চ্যাট',
+                mathQuiz: 'গণিত কুইজ',
+                calculator: 'ক্যালকুলেটর',
+                scientific: 'বৈজ্ঞানিক',
+                weather: 'আবহাওয়া',
+                searchUser: 'ইউজারনেম দিয়ে খুঁজুন...',
+                typeMessage: 'মেসেজ লিখুন...',
+                easy: 'সহজ',
+                medium: 'মাঝারি',
+                hard: 'কঠিন',
+                score: 'স্কোর',
+                send: 'পাঠান',
+                delete: 'মুছুন'
+            }
+        };
+
+        // =============================================
+        // UTILITY FUNCTIONS
+        // =============================================
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            if (errorDiv) {
+                errorDiv.textContent = message;
+                errorDiv.classList.add('show');
+                setTimeout(() => errorDiv.classList.remove('show'), 5000);
+            } else {
+                alert(message);
+            }
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            if (successDiv) {
+                successDiv.textContent = message;
+                successDiv.classList.add('show');
+                setTimeout(() => successDiv.classList.remove('show'), 3000);
+            } else {
+                alert(message);
+            }
+        }
+
+        // =============================================
+        // NAVIGATION
+        // =============================================
+        window.navigateTo = function(page) {
+            // Update active state in sidebar
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(page + 'Page').classList.add('active');
+            
+            // Special actions for specific pages
+            if (page === 'chat') {
+                loadOnlineUsers();
+            } else if (page === 'weather') {
+                getWeather();
+            }
+        };
+
+        // =============================================
+        // AUTH STATE OBSERVER
+        // =============================================
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('authFullPage').style.display = 'none';
+                document.getElementById('appLayout').style.display = 'flex';
+                document.getElementById('logoutBtn').classList.remove('hidden');
+                
+                // Load user data
+                database.ref('users/' + user.uid).once('value')
+                    .then(snapshot => {
+                        const userData = snapshot.val();
+                        if (userData) {
+                            // Update profile page
+                            document.getElementById('profileName').textContent = userData.fullName;
+                            document.getElementById('profileUsername').textContent = '@' + userData.username;
+                            document.getElementById('profileEmail').textContent = userData.email;
+                            document.getElementById('profileGender').textContent = 'Gender: ' + userData.gender;
+                            
+                            // Load profile image
+                            if (userData.profileImage && userData.profileImage !== 'https://via.placeholder.com/60') {
+                                document.getElementById('profileImageDisplay').src = userData.profileImage;
+                                document.getElementById('imagePreview').src = userData.profileImage;
+                            }
+                            
+                            // Update online status
+                            database.ref('users/' + user.uid).update({
+                                online: true,
+                                lastSeen: firebase.database.ServerValue.TIMESTAMP
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading user data:', error);
+                    });
+                
+                // Set user offline when they disconnect
+                database.ref('users/' + user.uid).onDisconnect().update({
+                    online: false,
+                    lastSeen: firebase.database.ServerValue.TIMESTAMP
+                });
+            } else {
+                currentUser = null;
+                document.getElementById('authFullPage').style.display = 'block';
+                document.getElementById('appLayout').style.display = 'none';
+                document.getElementById('logoutBtn').classList.add('hidden');
+                
+                // Remove listeners
+                if (messagesListener) {
+                    messagesListener.off();
+                    messagesListener = null;
+                }
+                if (onlineUsersListener) {
+                    onlineUsersListener.off();
+                    onlineUsersListener = null;
+                }
+            }
+        });
+
+        // =============================================
+        // AUTH FUNCTIONS
+        // =============================================
+        window.switchAuthTab = function(tab) {
+            const tabs = document.querySelectorAll('.auth-tab');
+            const forms = document.querySelectorAll('.auth-form');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            forms.forEach(f => f.classList.remove('active'));
+            
+            if (tab === 'login') {
+                tabs[0].classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                tabs[1].classList.add('active');
+                document.getElementById('signupForm').classList.add('active');
+            }
+        };
+
+        window.login = function() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            
+            if (!email || !password) {
+                showError('Please fill all fields');
+                return;
+            }
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then(() => {
+                    showSuccess('Login successful!');
+                })
+                .catch(error => {
+                    let message = 'Login failed: ';
+                    switch(error.code) {
+                        case 'auth/user-not-found':
+                            message += 'User not found';
+                            break;
+                        case 'auth/wrong-password':
+                            message += 'Wrong password';
+                            break;
+                        case 'auth/invalid-email':
+                            message += 'Invalid email';
+                            break;
+                        default:
+                            message += error.message;
+                    }
+                    showError(message);
+                });
+        };
+
+        window.signup = function() {
+            const fullName = document.getElementById('fullName').value.trim();
+            const username = document.getElementById('username').value.trim().toLowerCase();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value.trim();
+            const gender = document.querySelector('input[name="gender"]:checked')?.value;
+            const profileImageFile = document.getElementById('profileImage').files[0];
+            
+            if (!fullName || !username || !email || !password || !gender) {
+                showError('Please fill all fields');
+                return;
+            }
+            
+            if (username.length < 3) {
+                showError('Username must be at least 3 characters');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters');
+                return;
+            }
+            
+            // Check if username exists
+            database.ref('usernames/' + username).once('value')
+                .then(snapshot => {
+                    if (snapshot.exists()) {
+                        throw new Error('Username already taken');
+                    }
+                    
+                    return auth.createUserWithEmailAndPassword(email, password);
+                })
+                .then(userCredential => {
+                    const user = userCredential.user;
+                    
+                    let profileImageUrl = 'https://via.placeholder.com/60';
+                    
+                    // If profile image uploaded, upload to storage
+                    if (profileImageFile) {
+                        const storageRef = storage.ref('profile_images/' + user.uid);
+                        return storageRef.put(profileImageFile).then(snapshot => {
+                            return snapshot.ref.getDownloadURL();
+                        }).then(url => {
+                            profileImageUrl = url;
+                            return { user, profileImageUrl };
+                        });
+                    }
+                    
+                    return { user, profileImageUrl };
+                })
+                .then(({ user, profileImageUrl }) => {
+                    // Save user data
+                    return database.ref('users/' + user.uid).set({
+                        fullName: fullName,
+                        username: username,
+                        email: email,
+                        gender: gender,
+                        profileImage: profileImageUrl,
+                        online: true,
+                        createdAt: firebase.database.ServerValue.TIMESTAMP
+                    }).then(() => ({ user, profileImageUrl }));
+                })
+                .then(({ user, profileImageUrl }) => {
+                    // Save username mapping
+                    return database.ref('usernames/' + username).set(user.uid).then(() => profileImageUrl);
+                })
+                .then((profileImageUrl) => {
+                    showSuccess('Sign up successful! Welcome to NexusHub!');
+                    // Update preview with uploaded image
+                    if (profileImageUrl !== 'https://via.placeholder.com/60') {
+                        document.getElementById('imagePreview').src = profileImageUrl;
+                    }
+                    // Clear form
+                    document.getElementById('fullName').value = '';
+                    document.getElementById('username').value = '';
+                    document.getElementById('signupEmail').value = '';
+                    document.getElementById('signupPassword').value = '';
+                    document.getElementById('profileImage').value = '';
+                })
+                .catch(error => {
+                    if (error.message === 'Username already taken') {
+                        showError('Username already taken. Please choose another.');
+                    } else {
+                        console.error('Signup error:', error);
+                        showError('Error: ' + error.message);
+                    }
+                });
+        };
+
+        window.logout = function() {
+            if (currentUser) {
+                database.ref('users/' + currentUser.uid).update({
+                    online: false,
+                    lastSeen: firebase.database.ServerValue.TIMESTAMP
+                }).then(() => {
+                    auth.signOut();
+                    showSuccess('Logged out successfully');
+                });
+            } else {
+                auth.signOut();
+            }
+        };
+
+        // =============================================
+        // PROFILE IMAGE PREVIEW
+        // =============================================
+        window.previewImage = function(event) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                document.getElementById('imagePreview').src = reader.result;
+            };
+            if (event.target.files[0]) {
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        };
+
+        // =============================================
+        // CHAT FUNCTIONS
+        // =============================================
+        function loadOnlineUsers() {
+            onlineUsersListener = database.ref('users').orderByChild('online').equalTo(true);
+            onlineUsersListener.on('value', (snapshot) => {
+                const onlineList = document.getElementById('onlineUsers');
+                onlineList.innerHTML = '';
+                
+                snapshot.forEach(childSnapshot => {
+                    const userData = childSnapshot.val();
+                    if (userData.username && childSnapshot.key !== currentUser.uid) {
+                        const div = document.createElement('div');
+                        div.className = 'friend-item';
+                        div.onclick = () => startChat(childSnapshot.key, userData);
+                        div.innerHTML = `
+                            <div class="friend-avatar">${userData.fullName.charAt(0).toUpperCase()}</div>
+                            <div>
+                                <div><strong>${userData.fullName}</strong></div>
+                                <small>@${userData.username} <i class="fas fa-circle" style="color: #28a745; font-size: 0.6rem;"></i></small>
+                            </div>
+                        `;
+                        onlineList.appendChild(div);
+                    }
+                });
+            });
+        }
+
+        window.searchUser = function() {
+            const searchTerm = document.getElementById('searchUser').value.trim().toLowerCase();
+            if (!searchTerm) {
+                showError('Please enter a username to search');
+                return;
+            }
+            
+            document.getElementById('searchResults').innerHTML = '<div class="spinner"></div>';
+            
+            database.ref('usernames/' + searchTerm).once('value')
+                .then(snapshot => {
+                    const userId = snapshot.val();
+                    if (!userId) {
+                        document.getElementById('searchResults').innerHTML = '<div class="friend-item">User not found</div>';
+                        return;
+                    }
+                    
+                    return database.ref('users/' + userId).once('value')
+                        .then(userSnapshot => {
+                            const userData = userSnapshot.val();
+                            if (userData && userId !== currentUser.uid) {
+                                const results = document.getElementById('searchResults');
+                                results.innerHTML = '';
+                                
+                                const div = document.createElement('div');
+                                div.className = 'friend-item';
+                                div.onclick = () => startChat(userId, userData);
+                                div.innerHTML = `
+                                    <div class="friend-avatar">${userData.fullName.charAt(0).toUpperCase()}</div>
+                                    <div>
+                                        <div><strong>${userData.fullName}</strong></div>
+                                        <small>@${userData.username} ${userData.online ? '<i class="fas fa-circle" style="color: #28a745; font-size: 0.6rem;"></i>' : ''}</small>
+                                    </div>
+                                `;
+                                results.appendChild(div);
+                            }
+                        });
+                })
+                .catch(error => {
+                    console.error('Search error:', error);
+                    showError('Error searching for user');
+                });
+        };
+
+        window.startChat = function(userId, userData) {
+            currentChatFriend = { id: userId, ...userData };
+            document.getElementById('chatWith').innerHTML = `
+                <div class="friend-avatar" style="width: 40px; height: 40px;">${userData.fullName.charAt(0).toUpperCase()}</div>
+                <div>
+                    <div><strong>${userData.fullName}</strong></div>
+                    <small>@${userData.username}</small>
+                </div>
+            `;
+            document.getElementById('chatContainer').classList.remove('hidden');
+            document.getElementById('noChatSelected').style.display = 'none';
+            
+            // Remove previous listener
+            if (messagesListener) {
+                messagesListener.off();
+            }
+            
+            // Create chat room ID
+            const chatId = [currentUser.uid, userId].sort().join('_');
+            
+            // Listen for messages
+            messagesListener = database.ref('chats/' + chatId + '/messages').orderByChild('timestamp');
+            messagesListener.on('value', (snapshot) => {
+                displayMessages(snapshot);
+            });
+        };
+
+        function displayMessages(snapshot) {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = '';
+            
+            if (!snapshot.exists()) {
+                container.innerHTML = '<div style="text-align: center; color: var(--text-secondary); padding: 2rem;">No messages yet. Say hi! 👋</div>';
+                return;
+            }
+            
+            snapshot.forEach(childSnapshot => {
+                const message = childSnapshot.val();
+                const messageId = childSnapshot.key;
+                const isOwn = message.sender === currentUser.uid;
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${isOwn ? 'message-own' : 'message-other'}`;
+                
+                const time = new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        <span class="message-text">${message.text}</span>
+                        <span class="message-time">${time}</span>
+                        ${isOwn ? `
+                            <span class="delete-message" onclick="deleteMessage('${childSnapshot.ref.parent.parent.key}', '${messageId}')">
+                                <i class="fas fa-trash"></i>
+                            </span>
+                        ` : ''}
+                    </div>
+                `;
+                
+                container.appendChild(messageDiv);
+            });
+            
+            container.scrollTop = container.scrollHeight;
+        }
+
+        window.deleteMessage = function(chatId, messageId) {
+            if (!chatId || !messageId) return;
+            
+            if (confirm('Delete this message?')) {
+                database.ref('chats/' + chatId + '/messages/' + messageId).remove()
+                    .then(() => {
+                        console.log('Message deleted successfully');
+                    })
+                    .catch(error => {
+                        console.error('Error deleting message:', error);
+                        showError('Failed to delete message: ' + error.message);
+                    });
+            }
+        };
+
+        window.sendMessage = function() {
+            if (!currentChatFriend) {
+                showError('Please select a friend to chat with');
+                return;
+            }
+            
+            const text = document.getElementById('messageInput').value.trim();
+            if (!text) {
+                showError('Please enter a message');
+                return;
+            }
+            
+            const chatId = [currentUser.uid, currentChatFriend.id].sort().join('_');
+            
+            const message = {
+                text: text,
+                sender: currentUser.uid,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+            
+            database.ref('chats/' + chatId + '/messages').push(message)
+                .then(() => {
+                    document.getElementById('messageInput').value = '';
+                })
+                .catch(error => {
+                    showError('Error sending message: ' + error.message);
+                });
+        };
+
+        // =============================================
+        // QUIZ FUNCTIONS
+        // =============================================
+        window.setQuizLevel = function(level) {
+            currentQuizLevel = level;
+            document.querySelectorAll('.quiz-level').forEach((btn, index) => {
+                btn.classList.toggle('active', 
+                    (index === 0 && level === 'easy') ||
+                    (index === 1 && level === 'medium') ||
+                    (index === 2 && level === 'hard')
+                );
+            });
+            quizScore = 0;
+            quizQuestionsAnswered = 0;
+            document.getElementById('quizScore').textContent = 'Score: 0';
+            document.getElementById('quizQuestionNumber').textContent = 'Question 1/10';
+            nextQuestion();
+        };
+
+        window.nextQuestion = function() {
+            if (quizQuestionsAnswered >= 10) {
+                document.getElementById('quizQuestion').textContent = `Quiz Complete! Final Score: ${quizScore}`;
+                document.getElementById('quizOptions').innerHTML = '';
+                document.getElementById('nextQuestion').style.display = 'none';
+                return;
+            }
+            
+            const questions = quizQuestions[currentQuizLevel];
+            const randomIndex = Math.floor(Math.random() * questions.length);
+            currentQuestion = { ...questions[randomIndex] };
+            
+            document.getElementById('quizQuestion').textContent = currentQuestion.question;
+            document.getElementById('quizQuestionNumber').textContent = `Question ${quizQuestionsAnswered + 1}/10`;
+            
+            const optionsDiv = document.getElementById('quizOptions');
+            optionsDiv.innerHTML = '';
+            
+            currentQuestion.options.forEach((option, index) => {
+                const div = document.createElement('div');
+                div.className = 'quiz-option';
+                div.textContent = option;
+                div.onclick = () => checkAnswer(index);
+                optionsDiv.appendChild(div);
+            });
+            
+            document.getElementById('nextQuestion').style.display = 'none';
+        };
+
+        window.checkAnswer = function(selectedIndex) {
+            const options = document.querySelectorAll('.quiz-option');
+            options.forEach(opt => opt.style.pointerEvents = 'none');
+            
+            if (selectedIndex === currentQuestion.correct) {
+                options[selectedIndex].classList.add('correct');
+                quizScore += 10;
+                document.getElementById('quizScore').textContent = `Score: ${quizScore}`;
+            } else {
+                options[selectedIndex].classList.add('wrong');
+                options[currentQuestion.correct].classList.add('correct');
+            }
+            
+            quizQuestionsAnswered++;
+            
+            setTimeout(() => {
+                if (quizQuestionsAnswered < 10) {
+                    nextQuestion();
+                } else {
+                    document.getElementById('quizQuestion').textContent = `Quiz Complete! Final Score: ${quizScore}`;
+                    document.getElementById('quizOptions').innerHTML = '';
+                    document.getElementById('quizQuestionNumber').textContent = 'Complete!';
+                }
+            }, 1500);
+        };
+
+        // =============================================
+        // CALCULATOR FUNCTIONS
+        // =============================================
+        window.appendBasic = function(value) {
+            const display = document.getElementById('basicDisplay');
+            if (display.textContent === '0' && !'+-*/'.includes(value)) {
+                display.textContent = value;
+            } else {
+                display.textContent += value;
+            }
+        };
+
+        window.clearBasic = function() {
+            document.getElementById('basicDisplay').textContent = '0';
+        };
+
+        window.calculateBasic = function() {
+            try {
+                const display = document.getElementById('basicDisplay');
+                let expression = display.textContent.replace('×', '*').replace('÷', '/');
+                const result = eval(expression);
+                display.textContent = result;
+            } catch (error) {
+                showError('Invalid expression');
+            }
+        };
+
+        window.appendScientific = function(value) {
+            const display = document.getElementById('scientificDisplay');
+            if (display.textContent === '0' && !'+-*/'.includes(value)) {
+                display.textContent = value;
+            } else {
+                display.textContent += value;
+            }
+        };
+
+        window.clearScientific = function() {
+            document.getElementById('scientificDisplay').textContent = '0';
+        };
+
+        window.calculateScientific = function() {
+            try {
+                const display = document.getElementById('scientificDisplay');
+                let expression = display.textContent
+                    .replace('×', '*')
+                    .replace('÷', '/')
+                    .replace('π', 'Math.PI')
+                    .replace('e', 'Math.E');
+                
+                // Handle factorial
+                if (expression.includes('!')) {
+                    const num = parseFloat(expression.replace('!', ''));
+                    let factorial = 1;
+                    for (let i = 2; i <= num; i++) factorial *= i;
+                    expression = factorial;
+                } else {
+                    expression = eval(expression);
+                }
+                
+                display.textContent = expression;
+            } catch (error) {
+                showError('Invalid expression');
+            }
+        };
+
+        // =============================================
+        // WEATHER FUNCTION (FIXED)
+        // =============================================
+        window.getWeather = function() {
+            const city = document.getElementById('cityInput')?.value || 'London';
+            const weatherDiv = document.getElementById('weatherInfo');
+            
+            weatherDiv.innerHTML = '<div class="spinner"></div>';
+            
+            // Using OpenWeatherMap API (free)
+            const apiKey = 'bd5e378503939ddaee76f12ad7a97608'; // Public test key
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}`;
+            
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('City not found');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const icon = data.weather[0].icon;
+                    const iconUrl = `https://openweathermap.org/img/wn/${icon}@4x.png`;
+                    
+                    weatherDiv.innerHTML = `
+                        <div class="weather-city">${data.name}, ${data.sys.country}</div>
+                        <img src="${iconUrl}" alt="weather icon" style="width: 100px; height: 100px; margin: 1rem auto;">
+                        <div class="weather-temp">${Math.round(data.main.temp)}°C</div>
+                        <div class="weather-desc">${data.weather[0].description}</div>
+                        <div class="weather-details">
+                            <div class="weather-detail">
+                                <div class="weather-detail-label">Feels Like</div>
+                                <div class="weather-detail-value">${Math.round(data.main.feels_like)}°C</div>
+                            </div>
+                            <div class="weather-detail">
+                                <div class="weather-detail-label">Humidity</div>
+                                <div class="weather-detail-value">${data.main.humidity}%</div>
+                            </div>
+                            <div class="weather-detail">
+                                <div class="weather-detail-label">Wind</div>
+                                <div class="weather-detail-value">${data.wind.speed} m/s</div>
+                            </div>
+                            <div class="weather-detail">
+                                <div class="weather-detail-label">Pressure</div>
+                                <div class="weather-detail-value">${data.main.pressure} hPa</div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .catch(error => {
+                    weatherDiv.innerHTML = `
+                        <div style="color: var(--danger); padding: 2rem;">
+                            <i class="fas fa-exclamation-circle" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                            <p>Error: ${error.message}</p>
+                            <p style="margin-top: 1rem;">Try another city (e.g., London, New York, Tokyo)</p>
+                        </div>
+                    `;
+                });
+        };
+
+        // =============================================
+        // THEME & LANGUAGE FUNCTIONS
+        // =============================================
+        window.toggleTheme = function() {
+            const body = document.body;
+            if (body.classList.contains('light')) {
+                body.classList.remove('light');
+                body.classList.add('dark');
+                document.querySelector('.theme-toggle span').textContent = currentLang === 'en' ? 'Light' : 'আলো';
+                document.querySelector('.theme-toggle i').className = 'fas fa-sun';
+            } else {
+                body.classList.remove('dark');
+                body.classList.add('light');
+                document.querySelector('.theme-toggle span').textContent = currentLang === 'en' ? 'Dark' : 'ডার্ক';
+                document.querySelector('.theme-toggle i').className = 'fas fa-moon';
+            }
+        };
+
+        window.toggleLanguage = function() {
+            currentLang = currentLang === 'en' ? 'bn' : 'en';
+            document.querySelector('.lang-toggle span').textContent = translations[currentLang].language;
+            updateTranslations();
+        };
+
+        function updateTranslations() {
+            document.querySelectorAll('[data-i18n]').forEach(element => {
+                const key = element.getAttribute('data-i18n');
+                if (translations[currentLang][key]) {
+                    element.textContent = translations[currentLang][key];
+                }
+            });
+            
+            // Update placeholders
+            const searchInput = document.getElementById('searchUser');
+            if (searchInput) searchInput.placeholder = translations[currentLang].searchUser;
+            
+            const messageInput = document.getElementById('messageInput');
+            if (messageInput) messageInput.placeholder = translations[currentLang].typeMessage;
+        }
+
+        // =============================================
+        // ENTER KEY HANDLER
+        // =============================================
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                if (e.target.id === 'messageInput') {
+                    sendMessage();
+                } else if (e.target.id === 'searchUser') {
+                    searchUser();
+                } else if (e.target.id === 'cityInput') {
+                    getWeather();
+                }
+            }
+        });
+
+        // =============================================
+        // INITIALIZE
+        // =============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            setQuizLevel('easy');
+        });
+    </script>
+</body>
+</html>
